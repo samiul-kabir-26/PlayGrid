@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: game_platform
+      POSTGRES_PASSWORD: game_platform
+      POSTGRES_DB: game_platform
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U game_platform -d game_platform"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  api:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: "8080"
+      DATABASE_URL: postgres://game_platform:game_platform@postgres:5432/game_platform?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-please-32chars}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-admin@example.com}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-admin-password-123}
+      GAME_STORAGE_DIR: /data/games
+      # Set to an absolute origin when games are served from a separate CDN:
+      # GAME_PUBLIC_BASE_URL: https://games-cdn.example.com/game-assets
+      # PLATFORM_ORIGIN: https://play.example.com
+      # POINTS_ENGINE_URL: http://points-engine:8090
+      # POINTS_ENGINE_TOKEN: change-me
+    ports:
+      - "8080:8080"
+    volumes:
+      - gamebundles:/data/games
+
+volumes:
+  pgdata:
+  gamebundles:

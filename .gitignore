@@ -1,0 +1,6 @@
+/bin/
+/data/
+/demo/
+.env
+*.local
+.DS_Store

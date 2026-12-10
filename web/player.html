@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Play — PlayGrid</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body data-page="player">
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" href="/"><span class="brand-mark">PG</span> PlayGrid</a>
+      <nav class="nav-links">
+        <a class="btn small ghost" href="/">Catalogue</a>
+        <a class="btn small ghost" href="/admin" id="adminLink" hidden>Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container player-layout">
+    <section class="player-main">
+      <div class="player-bar">
+        <div>
+          <div class="crumb"><a href="/">Catalogue</a> / <span id="crumbGame">Game</span></div>
+          <h1 id="gameTitle" style="font-size:1.6rem;margin-top:0.2rem">Loading…</h1>
+        </div>
+        <button class="btn small danger" id="endBtn" disabled>End session</button>
+      </div>
+      <div class="game-stage" id="stage">
+        <div class="stage-overlay" id="overlay">Starting your game session…</div>
+      </div>
+      <p class="status-text" id="stageStatus"></p>
+    </section>
+
+    <aside>
+      <div class="side-card">
+        <h3>Session</h3>
+        <div class="session-row"><span>Session</span><span class="mono" id="sessionId">—</span></div>
+        <div class="session-row"><span>Status</span><span id="sessionStatus">—</span></div>
+        <div class="session-row"><span>Events sent</span><span id="eventCount">0</span></div>
+        <div class="session-row"><span>Awards queued</span><span id="awardCount">0</span></div>
+        <div class="session-row"><span>Elapsed</span><span id="elapsed">0:00</span></div>
+      </div>
+
+      <div class="side-card">
+        <h3>Points</h3>
+        <p class="small">Eligible events are sent to the Points Engine by the platform. The game never calculates or awards points itself.</p>
+        <ul class="award-list" id="awardList"><li><span>No awards yet</span></li></ul>
+      </div>
+
+      <div class="side-card">
+        <h3>About this game</h3>
+        <p id="gameDesc" class="small">—</p>
+        <div id="instructionsWrap" hidden>
+          <h3 style="font-size:0.9rem">Controls</h3>
+          <p id="gameInstructions" class="small" style="white-space:pre-wrap">—</p>
+        </div>
+        <div class="session-row"><span>Orientation</span><span id="orientation">—</span></div>
+        <div class="session-row"><span>Version</span><span id="gameVersion">—</span></div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/assets/api.js"></script>
+  <script src="/assets/player.js"></script>
+</body>
+</html>

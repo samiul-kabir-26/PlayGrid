@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin — PlayGrid</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" href="/"><span class="brand-mark">PG</span> PlayGrid</a>
+      <nav class="nav-links">
+        <span class="nav-user" id="adminUser"></span>
+        <a class="btn small ghost" href="/">Catalogue</a>
+        <button class="btn small ghost" id="logout">Sign out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container admin-shell">
+    <aside class="admin-side">
+      <button class="tab active" data-tab="games">Games</button>
+      <button class="tab" data-tab="sessions">Sessions</button>
+      <button class="tab" data-tab="events">Events</button>
+      <button class="tab" data-tab="awards">Point awards</button>
+      <button class="tab" data-tab="audit">Audit log</button>
+    </aside>
+    <section class="admin-content" id="adminContent">
+      <div class="loading">Loading admin…</div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script src="/assets/api.js"></script>
+  <script src="/assets/admin.js"></script>
+</body>
+</html>

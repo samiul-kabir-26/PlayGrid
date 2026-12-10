@@ -1,0 +1,561 @@
+openapi: 3.0.3
+info:
+  title: Game Platform API
+  version: 1.0.0
+  description: |
+    Game hosting and orchestration API. The platform owns catalogue,
+    registration, publishing, sessions, event validation and points-policy
+    mapping. The separate Points Engine owns point calculation and the ledger.
+
+    Authentication: `Authorization: Bearer <access token>` for user and admin
+    routes. Event ingestion uses a short-lived, session-scoped launch token in
+    `X-Launch-Token` instead.
+servers:
+  - url: /api/v1
+tags:
+  - name: Auth
+  - name: Catalogue
+  - name: Sessions
+  - name: Admin
+security:
+  - bearerAuth: []
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Create a player account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+                displayName: { type: string, maxLength: 80 }
+      responses:
+        "201":
+          description: Account and access token
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResult" }
+        "409": { $ref: "#/components/responses/Error" }
+  /auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: Access token
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResult" }
+        "401": { $ref: "#/components/responses/Error" }
+  /me:
+    get:
+      tags: [Auth]
+      summary: Current user
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+  /config:
+    get:
+      tags: [Catalogue]
+      security: []
+      summary: Public client runtime configuration
+      responses:
+        "200":
+          description: Iframe sandbox policy and game origin
+  /games:
+    get:
+      tags: [Catalogue]
+      security: []
+      summary: List published games
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: featured, in: query, schema: { type: boolean } }
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Offset" }
+      responses:
+        "200":
+          description: Paginated catalogue
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Page"
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: "#/components/schemas/Game" }
+  /games/{slug}:
+    get:
+      tags: [Catalogue]
+      security: []
+      summary: Game detail with its active version
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Game, version and game URL
+        "404": { $ref: "#/components/responses/Error" }
+  /game-categories:
+    get:
+      tags: [Catalogue]
+      security: []
+      summary: List active categories
+      responses:
+        "200": { description: Categories }
+  /game-sessions:
+    post:
+      tags: [Sessions]
+      summary: Create a game session and launch token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [gameSlug]
+              properties:
+                gameSlug: { type: string }
+                metadata: { type: object, additionalProperties: true }
+      responses:
+        "201":
+          description: Session, launch token, and game URL
+        "409": { $ref: "#/components/responses/Error" }
+  /game-sessions/{sessionId}:
+    get:
+      tags: [Sessions]
+      summary: Session status (owner or admin)
+      parameters:
+        - { $ref: "#/components/parameters/SessionId" }
+      responses:
+        "200":
+          description: Session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GameSession" }
+  /game-sessions/{sessionId}/complete:
+    post:
+      tags: [Sessions]
+      summary: Complete a session (idempotent)
+      parameters:
+        - { $ref: "#/components/parameters/SessionId" }
+      responses:
+        "200":
+          description: Completed session
+  /game-sessions/{sessionId}/awards:
+    get:
+      tags: [Sessions]
+      summary: Award status for a session (owner or admin)
+      parameters:
+        - { $ref: "#/components/parameters/SessionId" }
+      responses:
+        "200": { description: Award outbox entries }
+  /game-sessions/{sessionId}/events:
+    post:
+      tags: [Sessions]
+      summary: Submit a validated gameplay event
+      description: |
+        Authenticated by the launch token, not a user bearer token. The server
+        derives user, game, version and policy from the session. Event IDs and
+        sequences are unique per session, so retries are idempotent.
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/SessionId" }
+        - { name: X-Launch-Token, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GameEventInput" }
+      responses:
+        "201":
+          description: Event accepted; award may be queued
+        "200":
+          description: Duplicate event (idempotent retry)
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /me/game-history:
+    get:
+      tags: [Sessions]
+      summary: User play history
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Offset" }
+      responses:
+        "200": { description: Play history with award counts }
+
+  /admin/games:
+    get:
+      tags: [Admin]
+      summary: List all games
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/GameStatus" } }
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Offset" }
+      responses:
+        "200": { description: Paginated games }
+    post:
+      tags: [Admin]
+      summary: Register a draft game
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GameInput" }
+      responses:
+        "201":
+          description: Created game
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Game" }
+        "400": { $ref: "#/components/responses/Error" }
+  /admin/games/{gameId}:
+    get:
+      tags: [Admin]
+      summary: Get a game
+      parameters:
+        - { $ref: "#/components/parameters/GameId" }
+      responses:
+        "200": { description: Game }
+    patch:
+      tags: [Admin]
+      summary: Update game metadata
+      parameters:
+        - { $ref: "#/components/parameters/GameId" }
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GameInput" }
+      responses:
+        "200": { description: Updated game }
+  /admin/games/{gameId}/versions:
+    get:
+      tags: [Admin]
+      summary: List immutable versions
+      parameters:
+        - { $ref: "#/components/parameters/GameId" }
+      responses:
+        "200": { description: Versions }
+    post:
+      tags: [Admin]
+      summary: Upload a prebuilt static ZIP bundle
+      description: |
+        Multipart upload with field `bundle`. The ZIP must contain
+        game-manifest.json at its root and is validated for path traversal,
+        symlinks, allowed file types, size limits, manifest schema and entry
+        existence before being stored immutably.
+      parameters:
+        - { $ref: "#/components/parameters/GameId" }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [bundle]
+              properties:
+                bundle: { type: string, format: binary }
+      responses:
+        "201": { description: Validated READY version }
+        "409": { $ref: "#/components/responses/Error" }
+        "422":
+          description: Bundle validation failed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /admin/games/{gameId}/validate:
+    post:
+      tags: [Admin]
+      summary: Re-validate the latest stored version
+      parameters:
+        - { $ref: "#/components/parameters/GameId" }
+      responses:
+        "200": { description: Version validation result }
+  /admin/games/{gameId}/submit-review:
+    post:
+      tags: [Admin]
+      summary: Move CONFIGURATION to REVIEW
+      parameters:
+        - { $ref: "#/components/parameters/GameId" }
+      responses:
+        "200": { description: Game in review }
+        "409": { $ref: "#/components/responses/Error" }
+  /admin/games/{gameId}/publish:
+    post:
+      tags: [Admin]
+      summary: Publish a reviewed game
+      parameters:
+        - { $ref: "#/components/parameters/GameId" }
+      responses:
+        "200": { description: Published game }
+        "409": { $ref: "#/components/responses/Error" }
+  /admin/games/{gameId}/unpublish:
+    post:
+      tags: [Admin]
+      summary: Remove a published game from the catalogue
+      parameters:
+        - { $ref: "#/components/parameters/GameId" }
+      responses:
+        "200": { description: Unpublished game }
+  /admin/games/{gameId}/archive:
+    post:
+      tags: [Admin]
+      summary: Archive a game
+      parameters:
+        - { $ref: "#/components/parameters/GameId" }
+      responses:
+        "200": { description: Archived game }
+  /admin/games/{gameId}/preview-sessions:
+    post:
+      tags: [Admin]
+      summary: Create a preview session for a READY version
+      parameters:
+        - { $ref: "#/components/parameters/GameId" }
+      responses:
+        "201": { description: Preview session and launch token }
+  /admin/games/{gameId}/points-policy:
+    get:
+      tags: [Admin]
+      summary: Active points policy
+      parameters:
+        - { $ref: "#/components/parameters/GameId" }
+      responses:
+        "200": { description: Policy or null }
+    put:
+      tags: [Admin]
+      summary: Create a new active policy version
+      description: |
+        Validated, non-executable configuration only. Point amounts are never
+        accepted here; the Points Engine performs calculation and enforces its
+        own earning limits.
+      parameters:
+        - { $ref: "#/components/parameters/GameId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PolicyConfig" }
+      responses:
+        "200": { description: New active policy }
+        "400": { $ref: "#/components/responses/Error" }
+  /admin/games/{gameId}/points-policy/history:
+    get:
+      tags: [Admin]
+      summary: Policy version history
+      parameters:
+        - { $ref: "#/components/parameters/GameId" }
+      responses:
+        "200": { description: Policies }
+  /admin/game-sessions:
+    get:
+      tags: [Admin]
+      summary: Explore game sessions
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: gameId, in: query, schema: { type: string, format: uuid } }
+        - { name: userId, in: query, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Offset" }
+      responses:
+        "200": { description: Sessions }
+  /admin/game-events:
+    get:
+      tags: [Admin]
+      summary: Explore accepted events
+      parameters:
+        - { name: sessionId, in: query, schema: { type: string, format: uuid } }
+        - { name: eventType, in: query, schema: { type: string } }
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Offset" }
+      responses:
+        "200": { description: Events }
+  /admin/points-awards:
+    get:
+      tags: [Admin]
+      summary: Point award outbox
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [PENDING, PROCESSING, PROCESSED, FAILED, DEAD] } }
+        - { name: gameId, in: query, schema: { type: string, format: uuid } }
+        - { name: sessionId, in: query, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Offset" }
+      responses:
+        "200": { description: Awards }
+  /admin/audit-logs:
+    get:
+      tags: [Admin]
+      summary: Admin audit trail
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Offset" }
+      responses:
+        "200": { description: Audit logs }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    GameId:
+      name: gameId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    Offset:
+      name: offset
+      in: query
+      schema: { type: integer, minimum: 0, default: 0 }
+  responses:
+    Error:
+      description: Error response
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+    AuthResult:
+      type: object
+      properties:
+        token: { type: string }
+        expiresIn: { type: integer }
+        user: { $ref: "#/components/schemas/User" }
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        displayName: { type: string }
+        role:
+          type: string
+          enum: [USER, SUPER_ADMIN, GAME_ADMIN, GAME_REVIEWER, ANALYST]
+        createdAt: { type: string, format: date-time }
+    GameStatus:
+      type: string
+      enum: [DRAFT, UPLOADED, VALIDATING, REJECTED, CONFIGURATION, REVIEW, PUBLISHED, UNPUBLISHED, ARCHIVED]
+    Game:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        shortDescription: { type: string }
+        description: { type: string }
+        categoryId: { type: string, format: uuid, nullable: true }
+        categoryName: { type: string }
+        thumbnailUrl: { type: string }
+        orientation: { type: string, enum: [portrait, landscape, either] }
+        status: { $ref: "#/components/schemas/GameStatus" }
+        isFeatured: { type: boolean }
+        tags: { type: array, items: { type: string } }
+        pointsEnabled: { type: boolean }
+        activeVersionId: { type: string, format: uuid, nullable: true }
+        publishedAt: { type: string, format: date-time, nullable: true }
+    GameInput:
+      type: object
+      properties:
+        name: { type: string, maxLength: 120 }
+        slug: { type: string }
+        shortDescription: { type: string, maxLength: 300 }
+        description: { type: string }
+        categoryId: { type: string, format: uuid }
+        thumbnailUrl: { type: string }
+        developer: { type: string }
+        ageRating: { type: string }
+        orientation: { type: string, enum: [portrait, landscape, either] }
+        instructions: { type: string }
+        estimatedPlayDuration: { type: string }
+        tags: { type: array, items: { type: string } }
+        isFeatured: { type: boolean }
+        sortOrder: { type: integer }
+    GameSession:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        gameId: { type: string, format: uuid }
+        gameVersionId: { type: string, format: uuid }
+        pointsPolicyId: { type: string, format: uuid, nullable: true }
+        status: { type: string, enum: [ACTIVE, COMPLETED, EXPIRED, ABANDONED] }
+        startedAt: { type: string, format: date-time }
+        endedAt: { type: string, format: date-time, nullable: true }
+        eventCount: { type: integer }
+        lastEventSequence: { type: integer }
+        expiresAt: { type: string, format: date-time }
+    GameEventInput:
+      type: object
+      required: [eventId, eventType, sequence]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventType: { type: string, maxLength: 64 }
+        occurredAt: { type: string, format: date-time }
+        sequence: { type: integer, minimum: 1 }
+        payload:
+          type: object
+          additionalProperties: true
+    PolicyConfig:
+      type: object
+      required: [enabled, eventMappings]
+      properties:
+        enabled: { type: boolean }
+        policyVersion: { type: integer, minimum: 0 }
+        eventMappings:
+          type: array
+          items:
+            type: object
+            required: [eventType, pointsAction, triggerMode]
+            properties:
+              eventType: { type: string, pattern: "^[a-z][a-z0-9_]{1,63}$" }
+              pointsAction: { type: string, pattern: "^[A-Z][A-Z0-9_]{1,63}$" }
+              triggerMode: { type: string, enum: [per_event, once_per_session] }
+              maxAwardsPerSession: { type: integer, minimum: 0 }
+              requiresValidation: { type: boolean }
+              validationLevel: { type: integer, minimum: 0, maximum: 3 }
+              enabled: { type: boolean }
+    Page:
+      type: object
+      properties:
+        total: { type: integer }
+        limit: { type: integer }
+        offset: { type: integer }
+        items: { type: array, items: {} }
