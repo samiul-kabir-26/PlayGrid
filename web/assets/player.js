@@ -41,7 +41,8 @@
 
   function fillGameInfo(game, version) {
     byId("gameTitle").textContent = game.name;
-    byId("crumbGame").textContent = game.name;
+    if (byId("minimizedTitle")) byId("minimizedTitle").textContent = game.name;
+    if (byId("crumbGame")) byId("crumbGame").textContent = game.name;
     document.title = game.name + " — PlayGrid";
     byId("gameDesc").textContent = game.shortDescription || game.description || "No description provided.";
     if (game.instructions) {
@@ -52,7 +53,7 @@
     byId("gameVersion").textContent = version && version.version ? version.version : "—";
     var stage = byId("stage");
     stage.classList.toggle("portrait", game.orientation === "portrait");
-    if (["SUPER_ADMIN", "GAME_ADMIN", "GAME_REVIEWER", "ANALYST"].indexOf((API.user() || {}).role) >= 0) {
+    if (byId("adminLink") && ["SUPER_ADMIN", "GAME_ADMIN", "GAME_REVIEWER", "ANALYST"].indexOf((API.user() || {}).role) >= 0) {
       byId("adminLink").hidden = false;
     }
   }
@@ -285,6 +286,106 @@
     if (anyProcessed) setStatus("Points result received from the Points Engine.", "ok");
   }
 
+  function setupStageControls() {
+    var stage = byId("stage");
+    var layout = byId("playerLayout");
+    var wideBtn = byId("wideBtn");
+    var minBtn = byId("minimizeBtn");
+    var fsBtn = byId("fullscreenBtn");
+    var stageMinBtn = byId("stageMinimizeBtn");
+    var stageExitFsBtn = byId("stageExitFsBtn");
+    var restoreBtn = byId("restoreBtn");
+    var minimizedFsBtn = byId("minimizedFsBtn");
+
+    function fullscreenEl() {
+      return document.fullscreenElement || document.webkitFullscreenElement || null;
+    }
+
+    function isFullscreen() {
+      return fullscreenEl() === stage || stage.classList.contains("is-expanded");
+    }
+
+    function syncButtons() {
+      var fs = isFullscreen();
+      var min = stage.classList.contains("is-minimized");
+      var wide = layout && layout.classList.contains("wide-mode");
+      if (fsBtn) fsBtn.textContent = fs ? "Exit fullscreen" : "Fullscreen";
+      if (minBtn) minBtn.textContent = min ? "Restore" : "Minimize";
+      if (wideBtn) wideBtn.textContent = wide ? "Default view" : "Wide view";
+    }
+
+    async function exitFullscreen() {
+      stage.classList.remove("is-expanded");
+      if (fullscreenEl() === stage) {
+        var exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exitFn) {
+          try { await exitFn.call(document); } catch (e) { /* ignore */ }
+        }
+      }
+      syncButtons();
+    }
+
+    async function enterFullscreen() {
+      stage.classList.remove("is-minimized");
+      var reqFn = stage.requestFullscreen || stage.webkitRequestFullscreen;
+      if (reqFn) {
+        try {
+          await reqFn.call(stage);
+          syncButtons();
+          return;
+        } catch (e) { /* fallback to CSS expanded overlay */ }
+      }
+      stage.classList.add("is-expanded");
+      syncButtons();
+    }
+
+    function toggleFullscreen() {
+      if (isFullscreen()) exitFullscreen();
+      else enterFullscreen();
+    }
+
+    async function setMinimized(minimized) {
+      if (minimized && isFullscreen()) {
+        await exitFullscreen();
+      }
+      stage.classList.toggle("is-minimized", minimized);
+      syncButtons();
+    }
+
+    if (wideBtn && layout) {
+      wideBtn.addEventListener("click", function () {
+        if (stage.classList.contains("is-minimized")) {
+          stage.classList.remove("is-minimized");
+        }
+        layout.classList.toggle("wide-mode");
+        syncButtons();
+      });
+    }
+    if (minBtn) {
+      minBtn.addEventListener("click", function () {
+        setMinimized(!stage.classList.contains("is-minimized"));
+      });
+    }
+    if (stageMinBtn) {
+      stageMinBtn.addEventListener("click", function () { setMinimized(true); });
+    }
+    if (restoreBtn) {
+      restoreBtn.addEventListener("click", function () { setMinimized(false); });
+    }
+    if (fsBtn) fsBtn.addEventListener("click", toggleFullscreen);
+    if (stageExitFsBtn) stageExitFsBtn.addEventListener("click", exitFullscreen);
+    if (minimizedFsBtn) minimizedFsBtn.addEventListener("click", enterFullscreen);
+
+    document.addEventListener("fullscreenchange", syncButtons);
+    document.addEventListener("webkitfullscreenchange", syncButtons);
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && stage.classList.contains("is-expanded")) {
+        exitFullscreen();
+      }
+    });
+    syncButtons();
+  }
+
   byId("endBtn").addEventListener("click", function () { endSession(true); });
   window.addEventListener("pagehide", function () {
     if (!state.ended && state.sessionId) {
@@ -296,5 +397,6 @@
     }
   });
 
+  setupStageControls();
   boot();
 })();

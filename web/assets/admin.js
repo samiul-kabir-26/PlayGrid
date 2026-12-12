@@ -165,7 +165,7 @@
       '<div class="field-row"><div class="field"><label>Category</label><select id="regCategory">' + categoryOptions("") + "</select></div>" +
       '<div class="field"><label>Orientation</label><select id="regOrientation"><option value="either">Either</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></div></div>' +
       '<div class="field"><label>Instructions / controls</label><textarea id="regInstructions" placeholder="Arrow keys to move, space to jump"></textarea></div>' +
-      '<div class="field-row"><div class="field"><label>Thumbnail URL (optional)</label><input id="regThumb" type="url" placeholder="https://…"></div>' +
+      '<div class="field-row"><div class="field"><label>Thumbnail URL (optional)</label><input id="regThumb" type="text" placeholder="https://… or /assets/thumbnails/…"></div>' +
       '<div class="field"><label>Tags (comma separated)</label><input id="regTags" placeholder="arcade, jumping"></div></div>' +
       '<div class="checkbox"><input type="checkbox" id="regFeatured"><label for="regFeatured" style="margin:0">Feature on the catalogue</label></div>' +
       '<div class="modal-actions"><button type="button" class="btn ghost" id="cancelReg">Cancel</button>' +
@@ -285,7 +285,7 @@
       '<div class="panel"><div class="panel-head"><h2>Versions &amp; bundle</h2>' +
       '<div class="actions">' + (canEdit() ? '<button class="btn small" id="validateVersion"' + (versions.length ? "" : " disabled") + '>Re-validate latest</button>' : "") +
       "</div></div>" +
-      (canEdit() && ["DRAFT", "UPLOADED", "REJECTED", "CONFIGURATION"].indexOf(game.status) >= 0
+      (canEdit() && ["DRAFT", "UPLOADED", "REJECTED", "CONFIGURATION", "UNPUBLISHED"].indexOf(game.status) >= 0
         ? '<div class="field"><label>Upload a prebuilt static ZIP with game-manifest.json at its root</label>' +
         '<div style="display:flex;gap:0.6rem;flex-wrap:wrap"><input type="file" id="bundleFile" accept=".zip" style="max-width:360px">' +
         '<button class="btn small primary" id="uploadBundle">Upload bundle</button></div>' +

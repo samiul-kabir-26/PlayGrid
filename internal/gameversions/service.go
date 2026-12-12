@@ -60,7 +60,7 @@ func (s *Service) Upload(ctx context.Context, actor *model.User, gameID uuid.UUI
 		return nil, err
 	}
 	switch game.Status {
-	case model.GameDraft, model.GameUploaded, model.GameRejected, model.GameConfiguration:
+	case model.GameDraft, model.GameUploaded, model.GameRejected, model.GameConfiguration, model.GameUnpublished:
 	default:
 		return nil, fmt.Errorf("%w: current status is %s", ErrNotAllowed, game.Status)
 	}

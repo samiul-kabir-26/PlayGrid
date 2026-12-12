@@ -208,7 +208,7 @@ var gameTransitions = map[string][]string{
 	GameConfiguration: {GameReview, GameArchived},
 	GameReview:        {GamePublished, GameDraft, GameRejected},
 	GamePublished:     {GameUnpublished, GameArchived},
-	GameUnpublished:   {GamePublished, GameArchived},
+	GameUnpublished:   {GamePublished, GameConfiguration, GameArchived},
 	GameArchived:      {},
 }
 

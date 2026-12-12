@@ -300,14 +300,12 @@ func (s *Service) Publish(ctx context.Context, actor *model.User, id uuid.UUID, 
 		return nil, fmt.Errorf("%w: %v", ErrConflict, err)
 	}
 	var versionID uuid.UUID
-	if g.ActiveVersionID != nil {
+	if v, err := s.versions.LatestReady(ctx, g.ID); err == nil {
+		versionID = v.ID
+	} else if g.ActiveVersionID != nil {
 		versionID = *g.ActiveVersionID
 	} else {
-		v, err := s.versions.LatestReady(ctx, g.ID)
-		if err != nil {
-			return nil, fmt.Errorf("%w: a ready version is required before publishing", ErrConflict)
-		}
-		versionID = v.ID
+		return nil, fmt.Errorf("%w: a ready version is required before publishing", ErrConflict)
 	}
 	v, err := s.versions.ByID(ctx, versionID)
 	if err != nil || v.Status != model.VersionReady {

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Preview — PlayGrid Admin</title>
-  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/styles.css?v=4">
 </head>
 <body data-page="preview">
   <header class="site-header">
@@ -17,16 +17,32 @@
     </div>
   </header>
 
-  <main class="container player-layout">
+  <main class="container player-layout" id="playerLayout">
     <section class="player-main">
       <div class="player-bar">
         <div>
           <div class="crumb"><a href="/admin">Admin</a> / Preview</div>
           <h1 id="gameTitle" style="font-size:1.6rem;margin-top:0.2rem">Loading…</h1>
         </div>
-        <button class="btn small danger" id="endBtn" disabled>End preview</button>
+        <div class="player-actions">
+          <button class="btn small ghost" id="wideBtn" type="button" title="Toggle wide theater view">Wide view</button>
+          <button class="btn small ghost" id="minimizeBtn" type="button" title="Minimize game">Minimize</button>
+          <button class="btn small" id="fullscreenBtn" type="button" title="Play in fullscreen">Fullscreen</button>
+          <button class="btn small danger" id="endBtn" type="button" disabled>End preview</button>
+        </div>
       </div>
       <div class="game-stage" id="stage">
+        <div class="stage-controls" id="stageControls">
+          <button class="btn small" id="stageMinimizeBtn" type="button" title="Minimize game">Minimize</button>
+          <button class="btn small primary" id="stageExitFsBtn" type="button" title="Exit fullscreen">Exit fullscreen</button>
+        </div>
+        <div class="stage-minimized-bar" id="minimizedBar">
+          <span><strong id="minimizedTitle">Game</strong> is minimized</span>
+          <div class="stage-minimized-actions">
+            <button class="btn small primary" id="restoreBtn" type="button">Restore</button>
+            <button class="btn small" id="minimizedFsBtn" type="button">Fullscreen</button>
+          </div>
+        </div>
         <div class="stage-overlay" id="overlay">Starting preview session…</div>
       </div>
       <p class="status-text" id="stageStatus"></p>
@@ -60,6 +76,6 @@
   </main>
 
   <script src="/assets/api.js"></script>
-  <script src="/assets/player.js"></script>
+  <script src="/assets/player.js?v=4"></script>
 </body>
 </html>

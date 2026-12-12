@@ -18,6 +18,25 @@
   var HANDSHAKE_RETRY_MS = 400;
   var HANDSHAKE_TIMEOUT_MS = 30000;
 
+  try {
+    void global.localStorage;
+  } catch (e) {
+    var memStorage = Object.create(null);
+    try {
+      Object.defineProperty(global, "localStorage", {
+        configurable: true,
+        value: {
+          getItem: function (k) { return Object.prototype.hasOwnProperty.call(memStorage, String(k)) ? memStorage[String(k)] : null; },
+          setItem: function (k, v) { memStorage[String(k)] = String(v); },
+          removeItem: function (k) { delete memStorage[String(k)]; },
+          clear: function () { memStorage = Object.create(null); },
+          key: function (i) { var keys = Object.keys(memStorage); return i >= 0 && i < keys.length ? keys[i] : null; },
+          get length() { return Object.keys(memStorage).length; }
+        }
+      });
+    } catch (e2) { /* ignore if non-configurable */ }
+  }
+
   function uuid() {
     if (global.crypto && typeof global.crypto.randomUUID === "function") {
       return global.crypto.randomUUID();

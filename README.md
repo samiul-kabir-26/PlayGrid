@@ -62,10 +62,10 @@ make run
 
 Migrations run automatically at startup.
 
-## Onboard a game
+## Onboard a game (Admin)
 
-1. Build the game's browser output (for the pilot, `Thief Puzzle/dist` is already built).
-2. Package it:
+1. Build the game's static browser output (for example, `npm run build` with `base: "./"` for Vite so asset paths are relative).
+2. Package it into a ZIP bundle:
 
    ```bash
    make demo-bundle
@@ -73,12 +73,17 @@ Migrations run automatically at startup.
    ./scripts/package-game.sh "../Thief Puzzle/dist" thief-puzzle "Thief Puzzle" 1.0.0 landscape
    ```
 
-   The script copies `game-sdk.js` and (for games that do not call the SDK themselves) `auto-adapter.js` into the bundle, injects them into `index.html`, rewrites root-absolute asset paths to relative ones, and writes a manifest.
+   The script copies `game-sdk.js` and (for games that do not call `PlatformGameSDK` themselves) `auto-adapter.js` into the bundle, injects them into `index.html`, rewrites root-absolute asset paths to relative ones, and writes `game-manifest.json` at the bundle root. You can validate the ZIP locally with `make check-bundle ZIP=path/to/bundle.zip`.
 
-3. In **Admin → Games → Register game**, use slug `thief-puzzle`.
-4. Open the game, upload the ZIP, then configure the points policy.
-5. Click **Submit for review**, then **Publish**.
-6. The game appears in the catalogue and is playable at `/play/thief-puzzle`.
+3. *(Optional)* Add a card screenshot under `web/assets/thumbnails/<slug>.png` (served at `/assets/thumbnails/<slug>.png`), or host an image at an `https://` URL.
+4. Sign in at `/login` as an admin (default: `admin@example.com` / `admin-password-123`) and go to **Admin → Games → Register game**:
+   - Enter the **Name** and matching **Slug** (e.g., `thief-puzzle`, matching `gameId` in `game-manifest.json`), description, orientation, and **Thumbnail URL** (e.g., `/assets/thumbnails/thief-puzzle.png`).
+   - Click **Create draft**.
+5. On the game's detail page:
+   - Upload the `.zip` bundle under **Versions & bundle**.
+   - Configure **Points policy** (enable points and add event mappings such as `game_completed` or `level_completed`, then **Save policy version**).
+6. Click **Submit for review**, then **Publish** (and **Preview** if you want to test it before publishing).
+7. The game appears on the landing page catalogue (`/`) with its screenshot card and is playable at `/play/<slug>`.
 
 **Vite note:** builds made with the default `base: "/"` can reference absolute asset paths from inside JavaScript, not only `index.html`. Rebuild with `vite build --base=./` (or set `base: "./"`) before packaging. The script only rewrites the entry HTML.
 
