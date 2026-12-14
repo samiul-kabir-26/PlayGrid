@@ -93,7 +93,7 @@
         : '<div class="cover-fallback">' + initial + "</div>";
       return '<article class="game-card">' +
         '<a class="game-cover" href="' + href + '" aria-label="Play ' + API.esc(g.name) + '">' +
-        cover + (g.isFeatured ? '<span class="featured">Featured</span>' : "") + "</a>" +
+        cover + "</a>" +
         '<div class="game-card-body">' +
         "<h3>" + API.esc(g.name) + "</h3>" +
         "<p>" + API.esc(g.shortDescription || g.description || "A mini-game on PlayGrid.") + "</p>" +
